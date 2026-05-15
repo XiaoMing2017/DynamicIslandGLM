@@ -101,19 +101,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // 检测原生灵动岛
+    // 检测原生灵动岛（仅供参考，不会自动禁用）
     private fun checkNativeIsland() {
         val hasNative = IslandPrefs.hasNativeIsland(this)
         if (hasNative) {
             binding.nativeIslandWarning.visibility = android.view.View.VISIBLE
-            binding.nativeIslandWarning.text = "⚠️ 检测到您的设备可能已有原生灵动岛功能"
-            binding.switchIsland.isChecked = prefs.enabled
-            binding.switchIsland.isEnabled = true
+            binding.nativeIslandWarning.text = "💡 提示：部分高端机型可能有原生灵动岛重叠，可使用下方滑块调整位置"
         } else {
             binding.nativeIslandWarning.visibility = android.view.View.GONE
-            binding.switchIsland.isChecked = true
-            binding.switchIsland.isEnabled = false
         }
+        binding.switchIsland.isChecked = prefs.enabled
     }
 
     // 打开自启动设置页面（根据不同厂商）

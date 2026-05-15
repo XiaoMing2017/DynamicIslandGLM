@@ -43,44 +43,54 @@ class IslandPrefs(context: Context) {
 
     companion object {
         // 检测设备是否有原生灵动岛
+        // 注意：这个检测只是提供参考信息，不会自动禁用灵动岛
         fun hasNativeIsland(context: Context): Boolean {
             val manufacturer = Build.MANUFACTURER.lowercase()
             val model = Build.MODEL.lowercase()
             val brand = Build.BRAND.lowercase()
 
-            // 已知有原生灵动岛/类似功能的设备
-            val nativeIslandModels = setOf(
-                // 小米/红米
-                "xiaomi", "redmi", "poco",
-                // OPPO/Realme/一加
-                "oppo", "realme", "oneplus",
-                // Vivo/iQOO
-                "vivo", "iqoo",
-                // 三星
-                "samsung",
-                // 华为/荣耀
-                "huawei", "honor",
-                // 魅族
-                "meizu"
+            // 已知有原生灵动岛/类似功能的设备型号
+            // 注意：只有特定型号才有，不是所有小米/OPPO手机都有
+            val nativeIslandModels = mapOf(
+                // 小米 - 只有特定高端机型有灵动岛
+                "xiaomi" to setOf("14", "13", "12", "11", "10"), // 小米数字系列
+                "redmi" to setOf("k60", "k50", "k40"), // 红米K系列
+                // iPhone - 只有iPhone 14 Pro及以上
+                "apple" to setOf("iphone 14", "iphone 15", "iphone 16"),
+                // 三星 - 只有S21及以上高端机型
+                "samsung" to setOf("sm-g99", "sm-s91", "sm-s23", "sm-s24"),
+                // OPPO - 只有Find X系列
+                "oppo" to setOf("find x"),
+                // Vivo - 只有X系列
+                "vivo" to setOf("x90", "x100"),
+                // 华为/荣耀 - 只有Mate系列
+                "huawei" to setOf("mate 50", "mate 60", "mate 70"),
+                "honor" to setOf("magic 5", "magic 6", "magic 7"),
+                // 一加
+                "oneplus" to setOf("11", "12"),
             )
 
-            // 检查厂商
-            if (nativeIslandModels.any { manufacturer.contains(it) || brand.contains(it) }) {
-                return true
+            // 检查厂商和型号关键词
+            for ((vendor, keywords) in nativeIslandModels) {
+                if (manufacturer.contains(vendor) || brand.contains(vendor)) {
+                    // 进一步检查具体型号
+                    for (keyword in keywords) {
+                        if (model.contains(keyword)) {
+                            return true
+                        }
+                    }
+                }
             }
 
-            // 检查型号关键词
-            val islandKeywords = setOf("island", "dynamic", "灵动", "胶囊", "通知", "横幅")
-            if (islandKeywords.any { model.contains(it) }) {
-                return true
+            // 检查型号中是否有明确的灵动岛关键词
+            val islandKeywords = setOf("island", "dynamic island", "灵动岛", "灵动", "island")
+            for (keyword in islandKeywords) {
+                if (model.contains(keyword)) {
+                    return true
+                }
             }
 
-            // 检查是否为 OneUI / MIUI / ColorOS / OriginOS 等有灵动岛的系统
-            return try {
-                nativeIslandModels.any { manufacturer.contains(it) }
-            } catch (e: Exception) {
-                false
-            }
+            return false
         }
     }
 }

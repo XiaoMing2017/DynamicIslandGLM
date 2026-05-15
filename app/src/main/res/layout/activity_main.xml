@@ -99,10 +99,10 @@
             android:text="外观设置" android:textColor="#888888" android:textSize="12sp"
             android:letterSpacing="0.1" android:layout_marginBottom="12dp" />
 
-        <!-- 原生灵动岛警告 -->
+        <!-- 原生灵动岛提示 -->
         <TextView android:id="@+id/nativeIslandWarning" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:text=""
-            android:textColor="#FF9800" android:textSize="12sp"
+            android:textColor="#4CAF50" android:textSize="12sp"
             android:visibility="gone" android:layout_marginBottom="12dp" />
 
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"

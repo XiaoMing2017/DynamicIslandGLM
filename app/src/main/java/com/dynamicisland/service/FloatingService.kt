@@ -71,20 +71,11 @@ class FloatingService : Service() {
         instance = this
         prefs = IslandPrefs(this)
 
-        // 检测是否应该显示灵动岛
-        val hasNativeIsland = IslandPrefs.hasNativeIsland(this)
-        if (hasNativeIsland) {
-            // 设备有原生灵动岛，自动禁用
-            prefs.enabled = false
-        }
-
         startForegroundNotification()
 
-        // 只有启用时才创建窗口
-        if (prefs.enabled) {
-            setupWindowManager()
-            startHeartbeat()
-        }
+        // 默认启用浮动窗口
+        setupWindowManager()
+        startHeartbeat()
 
         val filter = IntentFilter().apply {
             addAction(NotificationService.ACTION_NOTIFICATION)
@@ -189,10 +180,6 @@ class FloatingService : Service() {
     }
 
     private fun setupWindowManager() {
-        if (!prefs.enabled) {
-            return // 未启用时不创建窗口
-        }
-
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
 
         // Get real status bar height
@@ -211,8 +198,10 @@ class FloatingService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            // Position: Y = below status bar + user offset, X = center + user offset
-            y = statusBarHeight + prefs.positionY
+            // 默认位置：状态栏下方 + 用户偏移
+            // 如果用户没有调整过（positionY=0），自动偏移到状态栏下方
+            val defaultOffset = if (prefs.positionY == 0) statusBarHeight else statusBarHeight + prefs.positionY
+            y = defaultOffset
             x = prefs.positionX
         }
 
@@ -226,28 +215,30 @@ class FloatingService : Service() {
     }
 
     private fun applyPrefs() {
-        if (prefs.enabled) {
-            // 启用时：如果未添加视图，则添加
-            if (!isAdded) {
+        if (!isAdded) {
+            // 如果未添加视图但启用了，则添加
+            if (prefs.enabled) {
                 setupWindowManager()
                 if (isAdded) {
                     startHeartbeat()
                 }
-            } else {
-                // 已添加则更新位置
-                val statusBarHeight = getStatusBarHeight()
-                layoutParams.y = statusBarHeight + prefs.positionY
-                layoutParams.x = prefs.positionX
-                windowManager.updateViewLayout(islandView, layoutParams)
             }
+            return
+        }
+
+        // 启用状态切换
+        if (prefs.enabled) {
+            // 已启用：更新位置
+            val statusBarHeight = getStatusBarHeight()
+            layoutParams.y = statusBarHeight + prefs.positionY
+            layoutParams.x = prefs.positionX
+            windowManager.updateViewLayout(islandView, layoutParams)
             islandView.updatePrefs(prefs)
         } else {
             // 禁用时：移除视图
-            if (isAdded) {
-                stopHeartbeat()
-                windowManager.removeView(islandView)
-                isAdded = false
-            }
+            stopHeartbeat()
+            windowManager.removeView(islandView)
+            isAdded = false
         }
     }
 
