@@ -78,6 +78,16 @@ class MainActivity : AppCompatActivity() {
             notifyUpdate()
         })
 
+        // X position (-200 to 200 pixels, negative=left, positive=right)
+        binding.seekX.max = 200
+        binding.seekX.progress = prefs.positionX + 200  // offset by 200 to support negative
+        binding.labelX.text = if (prefs.positionX == 0) "水平居中" else if (prefs.positionX < 0) "偏左 ${-prefs.positionX}px" else "偏右 ${prefs.positionX}px"
+        binding.seekX.setOnSeekBarChangeListener(seekListener { v ->
+            prefs.positionX = v - 200
+            binding.labelX.text = if (v == 200) "水平居中" else if (v < 200) "偏左 ${200 - v}px" else "偏右 ${v - 200}px"
+            notifyUpdate()
+        })
+
         // Expanded width (50–100%)
         binding.seekWidth.max = 50
         binding.seekWidth.progress = prefs.widthPercent - 50
@@ -105,6 +115,16 @@ class MainActivity : AppCompatActivity() {
         binding.seekHeight.setOnSeekBarChangeListener(seekListener { v ->
             prefs.expandedHeightDp = v + 32
             binding.labelHeight.text = "展开高度：${v + 32}dp"
+            notifyUpdate()
+        })
+
+        // Deduplication interval (0=off, 1-10 seconds)
+        binding.seekDedup.max = 10
+        binding.seekDedup.progress = prefs.deduplicateMs / 1000
+        binding.labelDedup.text = if (prefs.deduplicateMs == 0) "通知去重：关闭" else "通知去重：${prefs.deduplicateMs / 1000}秒内只显示一次"
+        binding.seekDedup.setOnSeekBarChangeListener(seekListener { v ->
+            prefs.deduplicateMs = v * 1000
+            binding.labelDedup.text = if (v == 0) "通知去重：关闭" else "通知去重：${v}秒内只显示一次"
             notifyUpdate()
         })
     }

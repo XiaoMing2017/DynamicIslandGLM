@@ -93,8 +93,9 @@ class FloatingService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            // Position below status bar + user offset
+            // Position: Y = below status bar + user offset, X = center + user offset
             y = statusBarHeight + prefs.positionY
+            x = prefs.positionX
         }
 
         windowManager.addView(islandView, layoutParams)
@@ -110,6 +111,7 @@ class FloatingService : Service() {
         if (!isAdded) return
         val statusBarHeight = getStatusBarHeight()
         layoutParams.y = statusBarHeight + prefs.positionY
+        layoutParams.x = prefs.positionX
         windowManager.updateViewLayout(islandView, layoutParams)
         islandView.updatePrefs(prefs)
     }

@@ -2,8 +2,10 @@ package com.dynamicisland.ui
 
 import android.animation.*
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.*
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.Looper
 import android.view.*
@@ -23,6 +25,10 @@ class IslandView(context: Context, private var prefs: IslandPrefs) : FrameLayout
     private val handler = Handler(Looper.getMainLooper())
     private var collapseRunnable: Runnable? = null
 
+    // 通知去重：记录上次显示的应用包名和时间
+    private var lastShownPackage: String? = null
+    private var lastShownTime: Long = 0
+
     private val pill: FrameLayout
     private val collapsedDot: View
     private val expandedLayout: LinearLayout
@@ -36,13 +42,17 @@ class IslandView(context: Context, private var prefs: IslandPrefs) : FrameLayout
         "com.kugou.android", "com.spotify.music", "com.apple.android.music"
     )
 
+    // 应用图标缓存
+    private val iconCache = mutableMapOf<String, Drawable?>()
+
     init {
         setBackgroundColor(Color.TRANSPARENT)
         layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
 
         pill = FrameLayout(context).apply {
+            // 移除 elevation，使用自定义阴影绘制
             background = buildPillBg()
-            elevation = dp(8f).toFloat()
+            // elevation = dp(8f).toFloat() // 注释掉矩形阴影
             layoutParams = LayoutParams(collapsedW, collapsedH)
         }
         addView(pill)
@@ -64,9 +74,9 @@ class IslandView(context: Context, private var prefs: IslandPrefs) : FrameLayout
             layoutParams = FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
         }
 
-        // App icon placeholder (colored circle with first letter)
+        // App icon (真实图标)
         ivAppIcon = ImageView(context).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(24f), dp(24f)).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(28f), dp(28f)).apply {
                 marginEnd = dp(10f)
             }
         }
@@ -134,6 +144,17 @@ class IslandView(context: Context, private var prefs: IslandPrefs) : FrameLayout
 
     fun showNotification(pkg: String, appName: String, title: String, body: String) {
         handler.post {
+            // 去重：deduplicateMs 毫秒内相同应用的通知只显示一次，0=关闭
+            val deduplicateInterval = prefs.deduplicateMs.toLong()
+            if (deduplicateInterval > 0) {
+                val now = System.currentTimeMillis()
+                if (pkg == lastShownPackage && now - lastShownTime < deduplicateInterval) {
+                    return@post
+                }
+                lastShownPackage = pkg
+                lastShownTime = now
+            }
+
             collapseRunnable?.let { handler.removeCallbacks(it) }
 
             val accent = when {
@@ -149,8 +170,8 @@ class IslandView(context: Context, private var prefs: IslandPrefs) : FrameLayout
             tvTitle.text = title
             tvBody.text = body
 
-            // Update app icon with colored circle and first letter
-            updateAppIcon(appName, accent)
+            // 使用真实应用图标
+            updateAppIcon(pkg, appName, accent)
 
             expand(accent)
 
@@ -160,22 +181,36 @@ class IslandView(context: Context, private var prefs: IslandPrefs) : FrameLayout
         }
     }
 
-    private fun updateAppIcon(appName: String, color: Int) {
-        val bitmap = Bitmap.createBitmap(dp(24f), dp(24f), Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.color = color
-            style = Paint.Style.FILL
+    private fun updateAppIcon(pkg: String, appName: String, color: Int) {
+        // 尝试从缓存或 PackageManager 获取真实图标
+        val icon: Drawable? = iconCache.getOrPut(pkg) {
+            try {
+                context.packageManager.getApplicationIcon(pkg)
+            } catch (e: PackageManager.NameNotFoundException) {
+                null
+            }
         }
-        canvas.drawCircle(dp(12f), dp(12f), dp(12f), paint)
-        paint.color = Color.WHITE
-        paint.textSize = dp(12f)
-        paint.textAlign = Paint.Align.CENTER
-        paint.typeface = Typeface.DEFAULT_BOLD
-        val letter = if (appName.isNotEmpty()) appName.first().uppercaseChar().toString() else "?"
-        val textY = dp(12f) - (paint.descent() + paint.ascent()) / 2
-        canvas.drawText(letter, dp(12f), textY, paint)
-        ivAppIcon.setImageBitmap(bitmap)
+
+        if (icon != null) {
+            ivAppIcon.setImageDrawable(icon)
+        } else {
+            // 备用：生成彩色圆形图标带首字母
+            val bitmap = Bitmap.createBitmap(dp(28f), dp(28f), Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                this.color = color
+                style = Paint.Style.FILL
+            }
+            canvas.drawCircle(dp(14f), dp(14f), dp(14f), paint)
+            paint.color = Color.WHITE
+            paint.textSize = dp(14f)
+            paint.textAlign = Paint.Align.CENTER
+            paint.typeface = Typeface.DEFAULT_BOLD
+            val letter = if (appName.isNotEmpty()) appName.first().uppercaseChar().toString() else "?"
+            val textY = dp(14f) - (paint.descent() + paint.ascent()) / 2
+            canvas.drawText(letter, dp(14f), textY, paint)
+            ivAppIcon.setImageBitmap(bitmap)
+        }
     }
 
     private fun expand(accentColor: Int) {

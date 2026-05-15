@@ -95,6 +95,14 @@
                 android:layout_height="wrap_content" android:layout_marginBottom="16dp"
                 android:progressTint="#30D158" android:thumbTint="#30D158" />
 
+            <!-- X Position (horizontal offset) -->
+            <TextView android:id="@+id/labelX" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="水平居中"
+                android:textColor="#CCCCCC" android:textSize="13sp" android:layout_marginBottom="6dp" />
+            <SeekBar android:id="@+id/seekX" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginBottom="16dp"
+                android:progressTint="#30D158" android:thumbTint="#30D158" />
+
             <!-- Expanded width -->
             <TextView android:id="@+id/labelWidth" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:text="展开宽度：75%"
@@ -116,6 +124,15 @@
                 android:layout_height="wrap_content" android:text="展开高度：64dp"
                 android:textColor="#CCCCCC" android:textSize="13sp" android:layout_marginBottom="6dp" />
             <SeekBar android:id="@+id/seekHeight" android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:progressTint="#30D158" android:thumbTint="#30D158"
+                android:layout_marginBottom="16dp" />
+
+            <!-- Deduplication interval -->
+            <TextView android:id="@+id/labelDedup" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="通知去重：2秒内只显示一次"
+                android:textColor="#CCCCCC" android:textSize="13sp" android:layout_marginBottom="6dp" />
+            <SeekBar android:id="@+id/seekDedup" android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:progressTint="#30D158" android:thumbTint="#30D158" />
 
