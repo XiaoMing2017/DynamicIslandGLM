@@ -14,9 +14,11 @@ class FloatingService : Service() {
 
     companion object {
         const val ACTION_UPDATE_PREFS = "com.dynamicisland.UPDATE_PREFS"
+        const val ACTION_HEARTBEAT = "com.dynamicisland.HEARTBEAT"
+        const val ACTION_RESTART = "com.dynamicisland.RESTART"
         var instance: FloatingService? = null
-        // TYPE_APPLICATION_ABOVE_FIRST_APP_WINDOW = 2038 (API 30+)
-        // 使用 late init 因为它依赖于运行时 SDK 版本
+        // 心跳间隔：4分钟（低于系统杀掉服务的阈值）
+        private const val HEARTBEAT_INTERVAL = 4 * 60 * 1000L
     }
 
     private fun getWindowType(): Int {
@@ -35,6 +37,12 @@ class FloatingService : Service() {
     private lateinit var layoutParams: WindowManager.LayoutParams
     private var isAdded = false
 
+    // 心跳保活
+    private val handler = Handler(Looper.getMainLooper())
+    private var heartbeatRunnable: Runnable? = null
+    private var heartbeatCount = 0
+
+    // 接收通知和心跳
     private val notificationReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
@@ -50,6 +58,10 @@ class FloatingService : Service() {
                 ACTION_UPDATE_PREFS -> {
                     applyPrefs()
                 }
+                ACTION_HEARTBEAT -> {
+                    // 收到心跳广播，刷新前台通知
+                    refreshForegroundNotification()
+                }
             }
         }
     }
@@ -60,11 +72,92 @@ class FloatingService : Service() {
         prefs = IslandPrefs(this)
         startForegroundNotification()
         setupWindowManager()
+        startHeartbeat()
+
         val filter = IntentFilter().apply {
             addAction(NotificationService.ACTION_NOTIFICATION)
             addAction(ACTION_UPDATE_PREFS)
+            addAction(ACTION_HEARTBEAT)
         }
         registerReceiver(notificationReceiver, filter, RECEIVER_NOT_EXPORTED)
+
+        // 注册 Alarm 确保被杀后能重启
+        registerAlarm()
+    }
+
+    // 启动心跳保活
+    private fun startHeartbeat() {
+        heartbeatRunnable = object : Runnable {
+            override fun run() {
+                heartbeatCount++
+                // 更新前台通知显示运行状态
+                refreshForegroundNotification()
+
+                // 每4分钟发送一次心跳广播给自己
+                sendBroadcast(Intent(ACTION_HEARTBEAT))
+
+                // 继续下一次心跳
+                handler.postDelayed(this, HEARTBEAT_INTERVAL)
+            }
+        }
+        // 立即执行一次，然后每4分钟执行
+        handler.post(heartbeatRunnable!!)
+    }
+
+    // 停止心跳
+    private fun stopHeartbeat() {
+        heartbeatRunnable?.let { handler.removeCallbacks(it) }
+        heartbeatRunnable = null
+    }
+
+    // 刷新前台通知（带运行时间）
+    private fun refreshForegroundNotification() {
+        val channelId = "dynamic_island_service"
+        val minutes = heartbeatCount * 4
+        val timeText = if (minutes < 60) "${minutes}分钟" else "${minutes / 60}小时${if (minutes % 60 > 0) "${minutes % 60}分" else ""}"
+
+        val notification = NotificationCompat.Builder(this, channelId)
+            .setContentTitle("灵动岛运行中")
+            .setContentText("已运行 $timeText | 点击查看设置")
+            .setSmallIcon(R.drawable.ic_island)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setOngoing(true) // 持续通知
+            .setOnlyAlertOnce(true)
+            .build()
+
+        val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        notificationManager.notify(1, notification)
+    }
+
+    // 注册 Alarm 定时器（防止被系统杀掉后无法恢复）
+    private fun registerAlarm() {
+        val alarmManager = getSystemService(ALARM_SERVICE) as AlarmManager
+        val intent = Intent(this, FloatingService::class.java).apply {
+            action = ACTION_RESTART
+        }
+        val pendingIntent = PendingIntent.getService(
+            this, 0, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        // 设置重复闹钟（每5分钟检查一次）
+        alarmManager.setRepeating(
+            AlarmManager.ELAPSED_REALTIME_WAKEUP,
+            SystemClock.elapsedRealtime() + HEARTBEAT_INTERVAL,
+            HEARTBEAT_INTERVAL,
+            pendingIntent
+        )
+    }
+
+    // 收到重启广播
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_RESTART) {
+            // 如果服务不在运行，重新启动
+            if (instance == null) {
+                startForegroundService(Intent(this, FloatingService::class.java))
+            }
+        }
+        return START_STICKY // 确保服务被杀死后能重启
     }
 
     // Called directly by NotificationService
@@ -75,15 +168,12 @@ class FloatingService : Service() {
     private fun startForegroundNotification() {
         val channelId = "dynamic_island_service"
         val channel = NotificationChannel(channelId, "灵动岛服务",
-            NotificationManager.IMPORTANCE_LOW).apply { description = "保持灵动岛运行" }
+            NotificationManager.IMPORTANCE_LOW).apply {
+            description = "保持灵动岛运行"
+            setShowBadge(false) // 不显示角标
+        }
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
-        val notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("灵动岛运行中")
-            .setContentText("点击进入设置")
-            .setSmallIcon(R.drawable.ic_island)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .build()
-        startForeground(1, notification)
+        refreshForegroundNotification()
     }
 
     private fun setupWindowManager() {
@@ -131,8 +221,13 @@ class FloatingService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         instance = null
+        stopHeartbeat()
         if (isAdded) { windowManager.removeView(islandView); isAdded = false }
         try { unregisterReceiver(notificationReceiver) } catch (e: Exception) {}
+
+        // 尝试重启服务
+        val intent = Intent(this, FloatingService::class.java)
+        startService(intent)
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

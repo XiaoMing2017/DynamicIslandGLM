@@ -3,6 +3,7 @@ package com.dynamicisland
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.TextUtils
@@ -26,6 +27,7 @@ class MainActivity : AppCompatActivity() {
         prefs = IslandPrefs(this)
         updateStatus()
         setupSliders()
+        setupBatteryOptimization()
 
         binding.btnOverlay.setOnClickListener {
             if (!Settings.canDrawOverlays(this)) {
@@ -41,6 +43,27 @@ class MainActivity : AppCompatActivity() {
                 startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
             } else {
                 Toast.makeText(this, "通知权限已开启 ✓", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        // 自启动按钮
+        binding.btnAutoStart.setOnClickListener {
+            try {
+                openAutoStartSettings()
+            } catch (e: Exception) {
+                // 兜底：打开电池优化页面
+                Toast.makeText(this, "请在设置中手动开启自启动权限", Toast.LENGTH_LONG).show()
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:$packageName")))
+            }
+        }
+
+        // 电池优化按钮
+        binding.btnBattery.setOnClickListener {
+            try {
+                openBatteryOptimizationSettings()
+            } catch (e: Exception) {
+                Toast.makeText(this, "请在设置中手动关闭电池优化", Toast.LENGTH_LONG).show()
             }
         }
 
@@ -64,6 +87,93 @@ class MainActivity : AppCompatActivity() {
             binding.btnStart.text = "启动灵动岛"
             binding.btnStart.isEnabled = true
             Toast.makeText(this, "灵动岛已停止", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // 打开自启动设置页面（根据不同厂商）
+    private fun openAutoStartSettings() {
+        val intents = listOf(
+            // 小米
+            Intent().setClassName("com.miui.securitycenter",
+                "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+            // OPPO
+            Intent().setClassName("com.coloros.safecenter",
+                "com.coloros.safecenter.permission.startup.StartupAppListActivity"),
+            Intent().setClassName("com.oppo.safe",
+                "com.oppo.safe.permission.startup.StartupAppListActivity"),
+            // Vivo
+            Intent().setClassName("com.vivo.permissionmanager",
+                "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"),
+            Intent().setClassName("com.iqoo.secure",
+                "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity"),
+            // 华为
+            Intent().setClassName("com.huawei.systemmanager",
+                "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
+            Intent().setClassName("com.huawei.systemmanager",
+                "com.huawei.systemmanager.optimize.process.ProtectActivity"),
+            // 荣耀
+            Intent().setClassName("com.hihonor.systemmanager",
+                "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
+            // 魅族
+            Intent().setClassName("com.meizu.safe",
+                "com.meizu.safe.permission.SmartBGActivity"),
+            // 三星
+            Intent().setClassName("com.samsung.android.lool",
+                "com.samsung.android.sm.battery.ui.BatteryActivity"),
+            Intent().setClassName("com.samsung.android.sm",
+                "com.samsung.android.sm.battery.ui.BatteryActivity"),
+            // 一加
+            Intent().setClassName("com.oneplus.security",
+                "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity"),
+        )
+
+        for (intent in intents) {
+            try {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(intent)
+                return
+            } catch (e: Exception) {
+                // 尝试下一个
+            }
+        }
+
+        // 兜底
+        Toast.makeText(this, "请在设置中手动开启自启动权限", Toast.LENGTH_LONG).show()
+        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.parse("package:$packageName")))
+    }
+
+    // 打开电池优化设置
+    private fun openBatteryOptimizationSettings() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                intent.data = Uri.parse("package:$packageName")
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(intent)
+            }
+        } catch (e: Exception) {
+            try {
+                val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(intent)
+            } catch (e2: Exception) {
+                Toast.makeText(this, "请在设置中手动关闭电池优化", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    // 检测并提示电池优化
+    private fun setupBatteryOptimization() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val pm = getSystemService(POWER_SERVICE) as android.os.PowerManager
+            if (!pm.isIgnoringBatteryOptimizations(packageName)) {
+                binding.btnBattery.text = "第三步：关闭电池优化 (重要!)"
+                binding.btnBattery.setBackgroundColor(0xFFFF5722.toInt()) // 橙色警告
+            } else {
+                binding.btnBattery.text = "第三步：电池优化已关闭 ✓"
+                binding.btnBattery.setBackgroundColor(0xFF30D158.toInt()) // 绿色
+            }
         }
     }
 

@@ -65,7 +65,22 @@
         <Button android:id="@+id/btnNotification" android:layout_width="match_parent"
             android:layout_height="52dp" android:text="第二步：开启通知监听权限"
             android:backgroundTint="#1A1A1A" android:textColor="#FFFFFF"
-            android:textSize="15sp" android:layout_marginBottom="24dp" />
+            android:textSize="15sp" android:layout_marginBottom="10dp" />
+
+        <!-- 国产手机保活设置 -->
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="国产手机保活设置（重要！）" android:textColor="#FF5722" android:textSize="11sp"
+            android:layout_marginTop="8dp" android:layout_marginBottom="6dp" />
+
+        <Button android:id="@+id/btnAutoStart" android:layout_width="match_parent"
+            android:layout_height="48dp" android:text="第三步：开启自启动权限"
+            android:backgroundTint="#1A1A1A" android:textColor="#FFFFFF"
+            android:textSize="14sp" android:layout_marginBottom="8dp" />
+
+        <Button android:id="@+id/btnBattery" android:layout_width="match_parent"
+            android:layout_height="48dp" android:text="第四步：关闭电池优化"
+            android:backgroundTint="#1A1A1A" android:textColor="#FFFFFF"
+            android:textSize="14sp" android:layout_marginBottom="16dp" />
 
         <!-- Start/Stop -->
         <Button android:id="@+id/btnStart" android:layout_width="match_parent"
