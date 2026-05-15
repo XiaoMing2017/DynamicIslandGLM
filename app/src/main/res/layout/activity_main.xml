@@ -99,6 +99,23 @@
             android:text="外观设置" android:textColor="#888888" android:textSize="12sp"
             android:letterSpacing="0.1" android:layout_marginBottom="12dp" />
 
+        <!-- 原生灵动岛警告 -->
+        <TextView android:id="@+id/nativeIslandWarning" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text=""
+            android:textColor="#FF9800" android:textSize="12sp"
+            android:visibility="gone" android:layout_marginBottom="12dp" />
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:background="#1A1A1A" android:padding="16dp"
+            android:gravity="center_vertical" android:layout_marginBottom="12dp">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:text="启用灵动岛"
+                android:textColor="#FFFFFF" android:textSize="15sp" />
+            <Switch android:id="@+id/switchIsland" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:checked="true"
+                android:thumbTint="#30D158" android:trackTint="#444444" />
+        </LinearLayout>
+
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="vertical" android:background="#1A1A1A" android:padding="16dp">
 

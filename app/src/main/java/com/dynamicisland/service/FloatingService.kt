@@ -70,9 +70,21 @@ class FloatingService : Service() {
         super.onCreate()
         instance = this
         prefs = IslandPrefs(this)
+
+        // 检测是否应该显示灵动岛
+        val hasNativeIsland = IslandPrefs.hasNativeIsland(this)
+        if (hasNativeIsland) {
+            // 设备有原生灵动岛，自动禁用
+            prefs.enabled = false
+        }
+
         startForegroundNotification()
-        setupWindowManager()
-        startHeartbeat()
+
+        // 只有启用时才创建窗口
+        if (prefs.enabled) {
+            setupWindowManager()
+            startHeartbeat()
+        }
 
         val filter = IntentFilter().apply {
             addAction(NotificationService.ACTION_NOTIFICATION)
@@ -177,6 +189,10 @@ class FloatingService : Service() {
     }
 
     private fun setupWindowManager() {
+        if (!prefs.enabled) {
+            return // 未启用时不创建窗口
+        }
+
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
 
         // Get real status bar height
@@ -210,12 +226,29 @@ class FloatingService : Service() {
     }
 
     private fun applyPrefs() {
-        if (!isAdded) return
-        val statusBarHeight = getStatusBarHeight()
-        layoutParams.y = statusBarHeight + prefs.positionY
-        layoutParams.x = prefs.positionX
-        windowManager.updateViewLayout(islandView, layoutParams)
-        islandView.updatePrefs(prefs)
+        if (prefs.enabled) {
+            // 启用时：如果未添加视图，则添加
+            if (!isAdded) {
+                setupWindowManager()
+                if (isAdded) {
+                    startHeartbeat()
+                }
+            } else {
+                // 已添加则更新位置
+                val statusBarHeight = getStatusBarHeight()
+                layoutParams.y = statusBarHeight + prefs.positionY
+                layoutParams.x = prefs.positionX
+                windowManager.updateViewLayout(islandView, layoutParams)
+            }
+            islandView.updatePrefs(prefs)
+        } else {
+            // 禁用时：移除视图
+            if (isAdded) {
+                stopHeartbeat()
+                windowManager.removeView(islandView)
+                isAdded = false
+            }
+        }
     }
 
     override fun onDestroy() {

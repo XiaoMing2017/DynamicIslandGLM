@@ -28,6 +28,7 @@ class MainActivity : AppCompatActivity() {
         updateStatus()
         setupSliders()
         setupBatteryOptimization()
+        checkNativeIsland()
 
         binding.btnOverlay.setOnClickListener {
             if (!Settings.canDrawOverlays(this)) {
@@ -51,7 +52,6 @@ class MainActivity : AppCompatActivity() {
             try {
                 openAutoStartSettings()
             } catch (e: Exception) {
-                // 兜底：打开电池优化页面
                 Toast.makeText(this, "请在设置中手动开启自启动权限", Toast.LENGTH_LONG).show()
                 startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.parse("package:$packageName")))
@@ -64,6 +64,17 @@ class MainActivity : AppCompatActivity() {
                 openBatteryOptimizationSettings()
             } catch (e: Exception) {
                 Toast.makeText(this, "请在设置中手动关闭电池优化", Toast.LENGTH_LONG).show()
+            }
+        }
+
+        // 启用/禁用开关
+        binding.switchIsland.setOnCheckedChangeListener { _, isChecked ->
+            prefs.enabled = isChecked
+            notifyUpdate()
+            if (isChecked) {
+                Toast.makeText(this, "灵动岛已启用", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(this, "灵动岛已禁用", Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -87,6 +98,21 @@ class MainActivity : AppCompatActivity() {
             binding.btnStart.text = "启动灵动岛"
             binding.btnStart.isEnabled = true
             Toast.makeText(this, "灵动岛已停止", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // 检测原生灵动岛
+    private fun checkNativeIsland() {
+        val hasNative = IslandPrefs.hasNativeIsland(this)
+        if (hasNative) {
+            binding.nativeIslandWarning.visibility = android.view.View.VISIBLE
+            binding.nativeIslandWarning.text = "⚠️ 检测到您的设备可能已有原生灵动岛功能"
+            binding.switchIsland.isChecked = prefs.enabled
+            binding.switchIsland.isEnabled = true
+        } else {
+            binding.nativeIslandWarning.visibility = android.view.View.GONE
+            binding.switchIsland.isChecked = true
+            binding.switchIsland.isEnabled = false
         }
     }
 
