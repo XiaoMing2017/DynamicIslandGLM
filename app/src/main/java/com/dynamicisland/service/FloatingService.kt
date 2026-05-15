@@ -15,6 +15,18 @@ class FloatingService : Service() {
     companion object {
         const val ACTION_UPDATE_PREFS = "com.dynamicisland.UPDATE_PREFS"
         var instance: FloatingService? = null
+        // TYPE_APPLICATION_ABOVE_FIRST_APP_WINDOW = 2038 (API 30+)
+        // 使用 late init 因为它依赖于运行时 SDK 版本
+    }
+
+    private fun getWindowType(): Int {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // TYPE_APPLICATION_ABOVE_FIRST_APP_WINDOW = 2038
+            2038
+        } else {
+            @Suppress("DEPRECATION")
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        }
     }
 
     private lateinit var windowManager: WindowManager
@@ -85,7 +97,7 @@ class FloatingService : Service() {
         layoutParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_ABOVE_FIRST_APP_WINDOW,
+            getWindowType(),
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or

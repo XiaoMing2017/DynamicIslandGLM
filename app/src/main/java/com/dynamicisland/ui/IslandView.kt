@@ -8,14 +8,21 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.Looper
-import android.view.*
-import android.widget.*
+import android.view.Gravity
+import android.view.View
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
 import com.dynamicisland.utils.IslandPrefs
 
 class IslandView(context: Context, private var prefs: IslandPrefs) : FrameLayout(context) {
 
     private val dp = context.resources.displayMetrics.density
     private fun dp(v: Float) = (v * dp).toInt()
+    private fun dpf(v: Float) = v * dp  // 返回 Float 版本的 dp
 
     private var collapsedW = dp(prefs.pillWidthDp.toFloat())
     private val collapsedH = dp(32f)
@@ -195,20 +202,22 @@ class IslandView(context: Context, private var prefs: IslandPrefs) : FrameLayout
             ivAppIcon.setImageDrawable(icon)
         } else {
             // 备用：生成彩色圆形图标带首字母
-            val bitmap = Bitmap.createBitmap(dp(28f), dp(28f), Bitmap.Config.ARGB_8888)
+            val size = dp(28f)
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
+            val center = dpf(14f)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 this.color = color
                 style = Paint.Style.FILL
             }
-            canvas.drawCircle(dp(14f), dp(14f), dp(14f), paint)
+            canvas.drawCircle(center, center, center, paint)
             paint.color = Color.WHITE
-            paint.textSize = dp(14f)
+            paint.textSize = dpf(14f)
             paint.textAlign = Paint.Align.CENTER
             paint.typeface = Typeface.DEFAULT_BOLD
             val letter = if (appName.isNotEmpty()) appName.first().uppercaseChar().toString() else "?"
-            val textY = dp(14f) - (paint.descent() + paint.ascent()) / 2
-            canvas.drawText(letter, dp(14f), textY, paint)
+            val textY = center - (paint.descent() + paint.ascent()) / 2
+            canvas.drawText(letter, center, textY, paint)
             ivAppIcon.setImageBitmap(bitmap)
         }
     }
