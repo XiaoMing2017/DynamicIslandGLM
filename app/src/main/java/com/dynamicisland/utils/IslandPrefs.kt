@@ -6,7 +6,7 @@ import android.os.Build
 class IslandPrefs(context: Context) {
     private val prefs = context.getSharedPreferences("island_prefs", Context.MODE_PRIVATE)
 
-    // Y position offset from status bar (pixels)
+    // Y position offset (-100 to 200px, 负值 = 更靠上/摄像头位置)
     var positionY: Int
         get() = prefs.getInt("position_y", 0)
         set(v) = prefs.edit().putInt("position_y", v).apply()

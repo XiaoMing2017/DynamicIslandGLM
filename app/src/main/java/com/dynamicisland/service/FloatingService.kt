@@ -198,10 +198,11 @@ class FloatingService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            // 默认位置：状态栏下方 + 用户偏移
-            // 如果用户没有调整过（positionY=0），自动偏移到状态栏下方
-            val defaultOffset = if (prefs.positionY == 0) statusBarHeight else statusBarHeight + prefs.positionY
-            y = defaultOffset
+            // 位置计算：statusBarHeight 可能包含刘海区域
+            // 默认向上偏移到摄像头附近（负值 = 在状态栏上方）
+            // 摄像头通常在屏幕顶部中间位置，statusBarHeight 已经考虑了刘海
+            // 所以直接用 statusBarHeight 作为基准，如果用户有调整则加上偏移
+            y = statusBarHeight - 10 // 默认稍微在状态栏上方（摄像头位置）
             x = prefs.positionX
         }
 
@@ -210,8 +211,25 @@ class FloatingService : Service() {
     }
 
     private fun getStatusBarHeight(): Int {
-        val resourceId = resources.getIdentifier("status_bar_height", "dimen", "android")
-        return if (resourceId > 0) resources.getDimensionPixelSize(resourceId) else 60
+        // 获取状态栏和刘海区域的真实高度
+        val statusBarId = resources.getIdentifier("status_bar_height", "dimen", "android")
+        val statusBarHeight = if (statusBarId > 0) {
+            resources.getDimensionPixelSize(statusBarId)
+        } else {
+            // 默认值：约 24dp 转换为 px
+            (24 * resources.displayMetrics.density).toInt()
+        }
+
+        // 尝试获取刘海/摄像头区域高度（如果有）
+        val notchHeightId = resources.getIdentifier("notch_height", "dimen", "android")
+        val notchHeight = if (notchHeightId > 0) {
+            resources.getDimensionPixelSize(notchHeightId)
+        } else {
+            0
+        }
+
+        // 返回较大的值，确保灵动岛不会被刘海遮挡
+        return maxOf(statusBarHeight, notchHeight, 60)
     }
 
     private fun applyPrefs() {
@@ -228,9 +246,9 @@ class FloatingService : Service() {
 
         // 启用状态切换
         if (prefs.enabled) {
-            // 已启用：更新位置
+            // 已启用：更新位置（保留向上偏移的基准，加上用户调整）
             val statusBarHeight = getStatusBarHeight()
-            layoutParams.y = statusBarHeight + prefs.positionY
+            layoutParams.y = statusBarHeight + prefs.positionY - 10
             layoutParams.x = prefs.positionX
             windowManager.updateViewLayout(islandView, layoutParams)
             islandView.updatePrefs(prefs)

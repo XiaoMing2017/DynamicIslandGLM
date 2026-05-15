@@ -200,14 +200,23 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun getYPositionLabel(y: Int): String {
+        return when {
+            y < 0 -> "位置上移 ${-y}px（摄像头位置）"
+            y == 0 -> "默认位置（状态栏下方）"
+            else -> "位置下移 ${y}px"
+        }
+    }
+
     private fun setupSliders() {
-        // Y position (0–200px)
-        binding.seekY.max = 200
-        binding.seekY.progress = prefs.positionY
-        binding.labelY.text = "距顶部距离：${prefs.positionY}px"
+        // Y position (-100 to 200px, 负值 = 更靠上)
+        binding.seekY.max = 300  // 0-100 = 向上移动，100-300 = 向下移动
+        binding.seekY.progress = prefs.positionY + 100  // 转换存储值到滑块值
+        binding.labelY.text = getYPositionLabel(prefs.positionY)
         binding.seekY.setOnSeekBarChangeListener(seekListener { v ->
-            prefs.positionY = v
-            binding.labelY.text = "距顶部距离：${v}px"
+            val actualY = v - 100  // 转换滑块值到实际值
+            prefs.positionY = actualY
+            binding.labelY.text = getYPositionLabel(actualY)
             notifyUpdate()
         })
 
